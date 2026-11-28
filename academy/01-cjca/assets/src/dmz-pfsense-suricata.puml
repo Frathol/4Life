@@ -1,0 +1,74 @@
+@startuml Network_Security_DMZ_pfSense_Suricata_SIEM
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam linetype polyline
+skinparam roundcorner 8
+skinparam nodesep 55
+skinparam ranksep 65
+skinparam defaultFontName "SansSerif"
+skinparam defaultFontSize 11
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #0F172A
+skinparam ArrowFontSize 10
+skinparam packageStyle rectangle
+skinparam LegendBackgroundColor #F8FAFC
+skinparam LegendBorderColor #CBD5E1
+skinparam LegendFontColor #0F172A
+
+title Defense-in-Depth Network Architecture — pfSense (pf), DMZ, Suricata & SOC SIEM
+
+package "1. Untrusted Zone (WAN / Internet)" #FEF2F2 {
+    node "Legitimate Users\n(Public Clients)" as USR #FFFFFF
+    node "Threat Actor / C2\n• Port Scans & Exploits\n• Reverse Shell Listener" as ATK #FEE2E2
+}
+
+package "2. Perimeter Edge — pfSense / OPNsense (FreeBSD pf)" #EEF2FF {
+    component "Stateful Firewall (pf)\n• State Table & NAT\n• Top-Down ACL + Implicit Deny\n• Strict Egress Filtering" as PF #E0E7FF
+    component "Suricata IPS [Inline]\n• L7 Deep Packet Inspection\n• Signature Match -> DROP" as IPS #DBEAFE
+}
+
+package "3. DMZ / Screened Subnet (10.10.20.0/24)" #FEFCE8 {
+    component "WAF / Reverse Proxy\n(Blocks SQLi, XSS, LFI)" as WAF #FEF3C7
+    node "Public Web Server\n(Isolated Blast Radius)" as WEB #FEF3C7
+}
+
+package "4. Trusted Zone — Corporate LAN (10.10.10.0/24)" #F0FDF4 {
+    component "Core Switch\nVLANs + SPAN Mirror" as SW #DCFCE7
+    node "Workstations" as WS #FFFFFF
+    database "Internal AD / DB\n(Critical Assets)" as DB #DCFCE7
+}
+
+package "5. SOC & Management Zone (10.10.99.0/24)" #E0F2FE {
+    component "Suricata / Zeek IDS [Passive]\nEast-West Out-of-Band Sensor" as IDS #FFFFFF
+    database "SOC SIEM (Wazuh / Elastic)\n• Correlates pf Logs + eve.json\n• Detects Scan, C2 & Lateral Move" as SIEM #DBEAFE
+}
+
+' WAN to Perimeter
+USR -down-> PF : "HTTPS (443)"
+ATK -[#DC2626,dashed]down-> PF : "SYN Scan / Exploits"
+PF <-[bold]right-> IPS : "Inline L7 Inspection"
+
+' Perimeter to DMZ
+IPS -[bold]down-> WAF : "1. WAN->DMZ (80/443)"
+WAF -down-> WEB : "Sanitized HTTP"
+WEB -[#DC2626,dashed]right-> SW : "2. DMZ->LAN [DENY]"
+
+' Perimeter to LAN
+PF <-[bold]down-> SW : "3. Filtered Egress\n4. Admin Jump to DMZ"
+SW <-down-> WS
+SW <-down-> DB
+
+' Passive Mirroring
+SW .right.> IDS : "SPAN Mirror\n(Read-Only Copy)"
+
+' Telemetry to SIEM
+PF -[#4338CA,bold]down-> SIEM : "pf Syslog"
+IPS -[#4338CA,bold]down-> SIEM : "IPS eve.json"
+IDS -[#4338CA,bold]down-> SIEM : "IDS eve.json"
+
+legend bottom
+  |<#FEE2E2>   | Untrusted / Threat |<#EEF2FF>   | Perimeter (pf + IPS) |<#FEF3C7>   | DMZ Subnet |<#DCFCE7>   | Corporate LAN |<#E0F2FE>   | SOC Zone |
+  | Dashed Red | Malicious / Blocked Flow | Dotted Line | Passive SPAN Mirror | Bold Indigo | SIEM Telemetry |
+endlegend
+@enduml

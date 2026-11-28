@@ -1,0 +1,80 @@
+@startuml BitTorrent_P2P_Security_Architecture
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam linetype polyline
+skinparam roundcorner 8
+skinparam nodesep 30
+skinparam ranksep 80
+skinparam defaultFontName "SansSerif"
+skinparam defaultFontSize 11
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #0F172A
+skinparam ArrowFontSize 10
+skinparam packageStyle rectangle
+
+<style>
+document {
+  BackgroundColor #FFFFFF
+}
+legend {
+  BackgroundColor #FFFFFF
+  LineColor #CBD5E1
+  FontColor #0F172A
+}
+</style>
+
+left to right direction
+
+rectangle "BitTorrent P2P Architecture — Protocol Planes & SOC Visibility" #FFFFFF {
+
+    package "1. Corporate Trust Boundary (Monitored LAN)" #EEF2FF {
+        node "Internal Leecher\n(BitTorrent Client)" as L1 #FFFFFF
+        database "SOC SIEM (Wazuh / Elastic)\n• High Fan-Out Ephemeral Ports\n• UDP DHT Burst Anomaly\n• Public IP Exposure (OSINT)" as SIEM #E0E7FF
+        component "NGFW / NAT Gateway\n+ Zeek / Suricata IDS" as FW #DBEAFE
+
+        L1 -[hidden]down-> SIEM
+        L1 --> FW : "Outbound"
+        SIEM <-[#4338CA,bold]- FW : "5. NetFlow & Alerts"
+    }
+
+    package "2. Control Plane & Distribution" #F0F9FF {
+        cloud "Kademlia DHT\n[Pure P2P]\n160-bit XOR / UDP" as DHT #E0F2FE
+        component "Tracker Server\n[Hybrid P2P]\nHTTP/UDP Announce" as TRK #E0F2FE
+        component "Web Server / Indexer\n(.torrent / Magnet URI)" as WEB #FFFFFF
+
+        DHT -[hidden]down-> TRK
+        TRK -[hidden]down-> WEB
+    }
+
+    package "3. Data Plane — Global Swarm Overlay (WAN)" #F8FAFC {
+        node "Initial Seeder (100%)\n• Uniform Chunking\n• SHA-1 / Merkle Hash\n• Builds .torrent" as IS #FEE2E2
+        node "Seeder B (100%)\nTit-for-Tat Engine" as S2 #DCFCE7
+        node "Rogue Peer\n(Corrupt 16KB Block)" as BAD #FEF3C7
+        node "Leecher C (45%)\nRarest-First + PEX" as L2 #FFFFFF
+
+        IS -[hidden]down-> S2
+        S2 -[hidden]down-> BAD
+        IS <--> L2 : "Piece Sync"
+        S2 <--> L2 : "PEX & Sync"
+    }
+
+    ' Control Plane Flows (FW -> Control Plane)
+    FW ..> DHT : "3b. XOR Lookup (UDP)"
+    FW ..> TRK : "3a. Announce -> Peers"
+    FW ..> WEB : "2. Fetch .torrent (443)"
+
+    ' Out-of-Band Publish (IS -> WEB)
+    IS .up.> WEB : "1. Publish .torrent"
+
+    ' Data Plane Flows (FW <-> Swarm)
+    FW <-[bold]-> IS : "4. uTP/TCP Wire Protocol"
+    FW <-[bold]-> S2 : "LEDBAT uTP Sync"
+    FW <-[#D97706,dashed]- BAD : "Corrupt Block (Dropped)"
+}
+
+legend bottom
+  |<#FEE2E2>   |<#FFFFFF> Initial Seeder |<#DCFCE7>   |<#FFFFFF> Seeder |<#E0F2FE>   |<#FFFFFF> Control Plane |<#EEF2FF>   |<#FFFFFF> SOC Perimeter |
+  |<#F8FAFC> Dotted |<#FFFFFF> Control / Metadata |<#F8FAFC> Bold |<#FFFFFF> Data Plane / SIEM |<#FEF3C7> Dashed Amber |<#FFFFFF> Dropped Corrupt Block |
+endlegend
+@enduml

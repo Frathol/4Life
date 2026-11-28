@@ -139,3 +139,19 @@ ssh -D 1080 -N -f user@<jump-host>
 | `445` | TCP | SMB | File shares, lateral movement, ransomware spread |
 | `3389` | TCP | RDP | Brute-force, lateral movement (`Event ID 4624 Type 10`) |
 | `5985`/`5986` | TCP | WinRM | Remote PowerShell administration & lateral movement |
+
+
+## Raw Protocol Interaction & Route Verification
+
+```bash
+# Verify exact exit interface & gateway route for a target IP (e.g., VPN tun0)
+ip route get <target-ip>
+
+# Raw FTP interaction with automatic CRLF (\r\n) line endings
+nc -C <target-ip> 21
+# Calculate Passive Mode (PASV) dynamic data port from (h1,h2,h3,h4,p1,p2)
+echo $((p1 * 256 + p2))
+
+# Send HTTP request with custom User-Agent header
+curl -s -A "Custom User-Agent" http://<target-ip>/
+```

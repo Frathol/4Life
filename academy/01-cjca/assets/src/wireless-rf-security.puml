@@ -1,0 +1,75 @@
+@startuml Wireless_80211_RF_Security_Architecture
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam linetype polyline
+skinparam roundcorner 8
+skinparam nodesep 55
+skinparam ranksep 65
+skinparam defaultFontName "SansSerif"
+skinparam defaultFontSize 11
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #0F172A
+skinparam ArrowFontSize 10
+skinparam packageStyle rectangle
+skinparam LegendBackgroundColor #F8FAFC
+skinparam LegendBorderColor #CBD5E1
+skinparam LegendFontColor #0F172A
+
+title IEEE 802.11 Wireless Architecture — RF Spectrum, 802.1X & SOC Visibility
+
+package "1. Client Layer (STAs)" #F8FAFC {
+    node "Corporate Laptop\n(Wi-Fi 6E / WPA3-Ent)\nEAP-TLS Cert Auth" as STA1 #FFFFFF
+    node "Legacy / IoT Device\n(Wi-Fi 4 / 2.4 GHz)\nIsolated VLAN" as STA2 #FFFFFF
+}
+
+package "2. RF Threat Surface (Proximity)" #FEF2F2 {
+    node "Attacker (Monitor Mode)\n• Handshake / PMKID Sniff\n• Spoofed Deauth (No PMF)" as ATK #FEE2E2
+    node "Rogue / Evil Twin AP\n• Clones Corp SSID\n• Higher Tx Power (dBm)" as EVIL #FEF3C7
+}
+
+package "3. RF Air Interface (Layer 1/2 — Shared Half-Duplex Medium)" #ECFEFF {
+    cloud "5 GHz / 6 GHz Bands\n• 40/80/160 MHz + DFS\n• High Speed / Short Range" as RF56 #CFFAFE
+    cloud "2.4 GHz ISM Band\n• Ch 1, 6, 11 (Non-Overlap)\n• Long Range / High Noise" as RF24 #E0F2FE
+}
+
+package "4. Corporate Wireless Infrastructure (ESS)" #EEF2FF {
+    component "Access Point A (BSS-1)\nCh 1 & Ch 36 + WIDS" as AP1 #E0E7FF
+    component "Access Point B (BSS-2)\nCh 6 & Ch 149 + WIDS" as AP2 #E0E7FF
+    component "Wireless LAN Controller (WLC)\nCAPWAP Tunnel & Roaming" as WLC #DBEAFE
+}
+
+package "5. Core Auth, Perimeter & SOC Telemetry" #F1F5F9 {
+    component "RADIUS / NAC (802.1X)\nUser & Device Auth Logs" as RAD #DCFCE7
+    component "Core Switch / NGFW\nVLAN Segmentation" as FW #E0E7FF
+    database "SOC SIEM + WIDS/WIPS\n• Rogue BSSID & Deauth Flood\n• RADIUS Brute-Force (ID 6273)" as SIEM #DBEAFE
+}
+
+' Clients & Threats to RF Spectrum
+STA1 <-[bold]down-> RF56 : "WPA3-GCMP + 802.11w"
+STA2 <-down-> RF24 : "WPA2-CCMP (20 MHz)"
+ATK -[#DC2626,dashed]down-> RF24 : "Inject Deauth / Sniff"
+EVIL -[#D97706,dashed]down-> RF56 : "Evil Twin SSID Lure"
+
+' RF Spectrum to APs
+RF56 <-[bold]down-> AP1 : "Encrypted Data"
+RF56 <-down-> AP2 : "802.11r/k/v Roaming"
+RF24 <-down-> AP1 : "IoT SSID"
+AP2 -[#4338CA,dashed]up-> EVIL : "WIDS Rogue Detection"
+
+' Wired Backhaul & Auth
+AP1 <-[bold]down-> WLC : "CAPWAP"
+AP2 <-[bold]down-> WLC : "CAPWAP + WIDS"
+WLC .down.> RAD : "802.1X / EAP (1812)"
+WLC <-[bold]down-> FW : "VLAN Trunk"
+
+' SOC Telemetry
+WLC -[#4338CA,bold]down-> SIEM : "WIDS Alerts"
+RAD -[#4338CA,bold]down-> SIEM : "802.1X Auth Logs"
+FW -[#4338CA,bold]down-> SIEM : "NetFlow & FW Logs"
+
+legend bottom
+  |<#ECFEFF>   | RF Air Medium (2.4/5/6 GHz) |<#FEE2E2>   | RF Threat / Rogue AP |<#EEF2FF>   | Corporate ESS (AP + WLC) |<#DCFCE7>   | 802.1X RADIUS Auth |
+  | Dashed Red/Amber | Malicious RF Injection / Spoofing | Bold Indigo | SOC SIEM Telemetry Pipeline |
+endlegend
+@enduml

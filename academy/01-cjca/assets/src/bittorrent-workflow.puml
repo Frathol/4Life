@@ -1,0 +1,99 @@
+@startuml BitTorrent_P2P_End_To_End_Workflow
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName "SansSerif"
+skinparam defaultFontSize 11
+skinparam ParticipantPadding 16
+skinparam BoxPadding 10
+skinparam SequenceMessageAlign center
+skinparam ResponseMessageBelowArrow true
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #0F172A
+skinparam SequenceLifeLineBorderColor #64748B
+skinparam SequenceDividerBackgroundColor #E2E8F0
+skinparam SequenceDividerBorderColor #94A3B8
+skinparam SequenceDividerFontColor #0F172A
+skinparam SequenceGroupBackgroundColor #F1F5F9
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+skinparam SequenceGroupBorderColor #94A3B8
+skinparam NoteBackgroundColor #FEF9C3
+skinparam NoteBorderColor #CA8A04
+skinparam NoteFontColor #0F172A
+
+title Peer-to-Peer (BitTorrent) — End-to-End Workflow (Zero to Seeder)
+
+autonumber "<b>[00]</b> "
+
+participant "Initial Seeder\n(100%)" as IS #FEE2E2
+participant "Web Server\n(Out-of-Band)" as WEB #F1F5F9
+participant "Tracker / DHT\n(Control Plane)" as CTRL #E0F2FE
+participant "Firewall / IDS\n(SOC Perimeter)" as FW #E0E7FF
+participant "New Leecher\n(Starts 0%)" as L1 #DBEAFE
+participant "Swarm Peer B\n(Seeder)" as P2 #DCFCE7
+participant "Rogue Peer\n(Corrupt)" as BAD #FEF3C7
+
+== Phase 0: Chunking, Hashing & Metadata (Local on Initial Seeder) ==
+IS -> IS : Uniform Chunking (e.g., 1 MB Pieces) + SHA-1 / Merkle Hash\nCreate Bencode .torrent -> Compute global InfoHash
+
+== Phase 1: Out-of-Band Metadata Distribution ==
+IS -> WEB : Upload .torrent (few KB) or Magnet URI
+L1 -> FW : HTTPS GET .torrent (TCP 443)
+FW -> WEB : Forward Request
+WEB --> L1 : Return .torrent (InfoHash + Piece Hashes)
+L1 -> L1 : Init empty Bitfield (000...0) + NAT Traversal (UPnP / UDP Hole Punch)
+
+== Phase 2: Peer Discovery (Control Plane) ==
+alt Hybrid P2P (Tracker Mode)
+    L1 -> FW : HTTP/UDP Announce (info_hash, peer_id, port)
+    FW -> CTRL : Forward Announce
+    CTRL --> L1 : Compact Peer List [IP:Port]
+else Pure P2P (Trackerless Kademlia DHT)
+    L1 -> FW : Iterative UDP get_peers(info_hash) via 160-bit XOR O(log N)
+    FW -> CTRL : Route via k-buckets
+    CTRL --> L1 : Return Swarm Peer List [IP:Port]
+end
+note over FW : <b>SOC Visibility:</b> Sudden UDP DHT burst & Public IP exposed in Swarm
+
+== Phase 3: Handshake & Bitfield (Peer Wire Protocol) ==
+L1 -> P2 : Establish uTP (UDP + LEDBAT) or TCP
+L1 -> P2 : <b>HANDSHAKE</b> (68B: InfoHash + PeerID)
+P2 --> L1 : <b>HANDSHAKE</b> (Match InfoHash; else drop)
+P2 --> L1 : <b>BITFIELD</b> (11111111)
+L1 -> P2 : <b>BITFIELD</b> (00000000)
+
+== Phase 4: Tit-for-Tat & Block Pipelining (Data Plane) ==
+L1 -> P2 : <b>INTERESTED</b>
+P2 -> P2 : Choking Engine (Tit-for-Tat / 30s Optimistic Unchoke)
+P2 --> L1 : <b>UNCHOKE</b> (Grant upload slot)
+
+loop Each Piece (Random First -> Rarest-First)
+    L1 -> P2 : <b>REQUEST</b> (index=i, begin=0, len=16384) [Block 1..64]
+    P2 --> L1 : <b>PIECE</b> (index=i, begin=0, 16KB Block Data)
+end
+note over FW : <b>SOC Visibility:</b> High fan-out connections to global IPs on ephemeral ports
+
+== Phase 5: Integrity Check, Broadcast & Endgame ==
+alt Hash Valid (Matches .torrent)
+    L1 -> L1 : Verify SHA-1/Merkle -> Write Disk (i * PieceLen) -> Bitfield[i]=1
+    L1 -> P2 : <b>HAVE</b> (index=i)
+    L1 -> IS : <b>HAVE</b> (index=i) [L1 now uploads Piece #i]
+else Hash Mismatch (Poisoned Block)
+    BAD --> L1 : <b>PIECE</b> (index=k, tampered 16KB payload)
+    L1 -> L1 : Hash Mismatch -> Discard Piece #k & Ban Rogue Peer
+    L1 -> IS : Re-request Piece #k
+end
+
+opt Endgame Mode (Final remaining blocks)
+    L1 -> IS : Duplicate REQUEST for final blocks
+    L1 -> P2 : Duplicate REQUEST for final blocks
+    IS --> L1 : Block arrives first
+    L1 -> P2 : <b>CANCEL</b> (stop duplicate transfer)
+end
+
+== Phase 6: Promotion to Full Seeder (100%) ==
+L1 -> CTRL : Announce (event=completed, left=0)
+L1 -> IS : Drop connection (both 100% Seeders)
+note over L1 : <b>Role Transition:</b> L1 is now a Seeder serving future Leechers (+ PEX)
+@enduml
