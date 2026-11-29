@@ -1,55 +1,81 @@
 # 4Life
 
-Personal systems, networking, and cybersecurity engineering notebook. Built as a lifelong field reference for OS internals, hands-on attack/defense simulations, architecture diagrams, and blue-team telemetry.
+![Host](https://img.shields.io/badge/Host-Arch%20Linux-1E293B?style=flat-square&logo=archlinux&logoColor=white)
+![Hypervisor](https://img.shields.io/badge/Lab-VirtualBox%20Host--Only-1E293B?style=flat-square&logo=virtualbox&logoColor=white)
+![Focus](https://img.shields.io/badge/Focus-NetSec%20%7C%20Detection%20%7C%20Systems-0F766E?style=flat-square)
 
-## Repository Map
-* [`academy/`](academy/) — Structured technical notes & architecture diagrams from HTB Academy (CJCA Path)
-* [`labs/homelab/`](labs/homelab/) — Isolated VirtualBox attack/defense lab baseline & hands-on telemetry reports
-* [`cheatsheets/`](cheatsheets/) — Concise CLI references for Linux, Windows, and raw networking
-
-## Homelab Log
-* [x] [00 — Isolated VirtualBox Lab Baseline](labs/homelab/00-lab-baseline-setup.md) — Dual-adapter `vboxnet0` (`192.168.56.0/24`), Ubuntu `dmz-web-01` (Nginx/vsftpd/UFW/auditd), Win10 LTSC `win-client-01` (RDP/SMB/Sysmon)
-* [ ] 01 — Network Recon, Raw Protocol & Host Telemetry (`nmap`, `nc`, `tcpdump`, Sysmon ID 1/3)
-
-## Background & Technical Baseline
-
-* **Systems & OS:** Linux (Arch/Debian administration, shell scripting, systemd, permissions) and Windows (Registry, WMI/CIM, Event Viewer, PowerShell, SMB).
-* **Networking:** TCP/IP, VLANs, routing fundamentals, DHCP/DNS/NAT troubleshooting, packet inspection (`tcpdump`, Wireshark), and network monitoring.
-* **Security Focus:** Log analysis, system enumeration, incident investigation, and mapping offensive techniques to blue-team detection artifacts.
-
-## Active Roadmap
-
-Currently focusing on building a hybrid Red/Blue foundation before specializing in detection and incident response.
-
-| Track | Platform | Status | Notes |
-| :--- | :--- | :--- | :--- |
-| **Junior Cybersecurity Analyst (CJCA)** | HTB Academy | In Progress | Core OS, networking, enumeration, and monitoring basics |
-| **SOC Analyst (CDSA)** | HTB Academy | Planned | SIEM (Elastic/Splunk), Sysmon, threat hunting |
-| **Starting Point & Sherlocks** | HTB Labs | Planned | Live box write-ups and DFIR/log investigations |
-| **Detection Homelab** | Local VM | Planned | Wazuh/Elastic SIEM + Windows Sysmon attack simulation |
-
-## Completed Modules & Logs
-
-### HTB Academy — Junior Cybersecurity Analyst
-
-* [x] [Linux Fundamentals](academy/01-cjca/linux-fundamentals.md) — filesystem hierarchy, permissions, process management, text processing
-* [x] [Windows Fundamentals](academy/01-cjca/windows-fundamentals.md) — Registry hives, UAC, services, WMI/CIM, SIDs, SMB shares
-* [ ] Introduction to Networking
-* [ ] Web Requests
-* [ ] Network Enumeration with Nmap
-
-## Quick Reference Cheatsheets
-
-Commands I actually use and revisit when debugging or running labs:
-
-* [Linux Administration & Enumeration](cheatsheets/linux.md)
-* [Windows PowerShell, CMD & Registry](cheatsheets/windows.md)
-* [Networking & Packet Analysis](cheatsheets/networking.md)
-
-## Projects
-
-* **`siem-homelab`** *(Upcoming)* — Local detection lab simulating common Windows/Linux attack techniques and mapping telemetry to MITRE ATT&CK.
+Personal systems, networking, and security engineering repository. Contains an isolated VirtualBox attack/defense homelab, protocol architecture diagrams, host/network telemetry analysis, and CLI references.
 
 ---
 
-*Note: All Hack The Box notes focus on concepts, syntax, and defensive takeaways. No active machine spoilers or Academy assessment flags are published here.*
+## Homelab Architecture
+
+All simulations run on an isolated `192.168.56.0/24` Host-Only segment (`vboxnet0`) with toggleable NAT egress for package updates and cold-snapshot baselines for reproducible teardown.
+
+![Homelab Baseline Topology](labs/homelab/assets/homelab-baseline-topology.png)
+
+### Asset Inventory (`192.168.56.0/24`)
+
+| Node | Role | OS | Static IP | Exposed Services | Telemetry & Controls |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Arch Host** | Attacker / Analyst | Arch Linux | `192.168.56.1` | — | `nmap`, `ncat`, `tcpdump`, Wireshark, `xfreerdp3` |
+| **`dmz-web-01`** | Linux DMZ Target | Ubuntu Server | `192.168.56.10` | `21` (vsftpd), `22` (SSH), `80` (Nginx) | `ufw`, `auditd`, `rsyslog`, `tcpdump` |
+| **`win-client-01`** | Windows Endpoint | Win10 Ent LTSC | `192.168.56.20` | `135` (RPC), `445` (SMB), `3389` (RDP) | **Sysmon** (`SwiftOnSecurity`), Event Logs |
+| **`soc-siem-01`** | Central SIEM *(Next)* | Ubuntu Server | `192.168.56.99` | Reserved | Wazuh / Elastic log ingestion & correlation |
+
+> Full provisioning steps, Netplan/PowerShell configs, and snapshot policy: **[`00-lab-baseline-setup.md`](labs/homelab/00-lab-baseline-setup.md)**
+
+---
+
+## Lab Simulations & Telemetry
+
+| ID | Lab / Scenario | Focus & MITRE ATT&CK | Artifacts Analyzed | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `00` | [Isolated VirtualBox Lab Baseline](labs/homelab/00-lab-baseline-setup.md) | Dual-adapter isolation, Golden Image cloning, baseline hardening | Netplan, `ss`, `nmap -sV`, Sysmon service | Done |
+| `01` | Network Recon, Raw Protocols & Host Telemetry | `T1046` (Port Scan), `T1059.004` (Unix Shell), raw FTP/HTTP | `tcpdump` PCAP, `auth.log`, Sysmon ID `1` & `3` | Next |
+
+---
+
+## Engineering Notes & Diagrams
+
+Structured technical references and PlantUML architecture diagrams mapped to the **HTB Academy — Junior Cybersecurity Analyst (CJCA)** track.
+
+| Module | Core Topics & Architecture Visuals | Status |
+| :--- | :--- | :--- |
+| [Linux Fundamentals](academy/01-cjca/linux-fundamentals.md) | Filesystem hierarchy, permissions, process/service management, CLI pipelines | Done |
+| [Windows Fundamentals](academy/01-cjca/windows-fundamentals.md) | Registry hives, UAC, SIDs, WMI/CIM, services, SMB shares | Done |
+| [Network Foundations](academy/01-cjca/network-foundations.md) | Encapsulation, BitTorrent P2P, 802.11 RF security, `pf`/DMZ/Suricata, NAT, raw FTP/HTTP *(4 PlantUML diagrams)* | Done |
+| Introduction to Networking | Subnetting/CIDR, IPv6, Forward/Reverse/SOCKS Proxies, routing internals | In Progress |
+| Web Requests | HTTP/S mechanics, headers, methods, APIs, cURL & raw socket testing | Queued |
+| Network Enumeration with Nmap | Host discovery, SYN/UDP scanning, NSE scripting, firewall/IDS evasion | Queued |
+
+---
+
+## CLI Field Cheatsheets
+
+| Reference | Scope |
+| :--- | :--- |
+| [`cheatsheets/linux.md`](cheatsheets/linux.md) | Systemd, permissions, process/socket triage, log grep pipelines |
+| [`cheatsheets/windows.md`](cheatsheets/windows.md) | PowerShell, CMD, Registry queries, Event Log & Sysmon inspection |
+| [`cheatsheets/networking.md`](cheatsheets/networking.md) | `ip`, `ss`, `nmap`, `tcpdump`, `nc` raw protocol interaction, `curl` |
+
+---
+
+## Repository Structure
+
+```text
+4Life/
+├── academy/01-cjca/        # Technical notes & PlantUML architecture diagrams
+├── cheatsheets/            # Concise OS & networking CLI references
+└── labs/homelab/           # Baseline configs, topology diagrams & attack/defense write-ups
+```
+
+## Technical Stack
+
+* **OS & Systems:** Arch Linux, Ubuntu Server (Netplan, `systemd`, `auditd`, `ufw`), Windows 10 LTSC (PowerShell, Registry, Sysmon)
+* **Networking:** TCP/IP, VLANs, DHCP/DNS/NAT troubleshooting, stateful firewalls (`pf`/`ufw`), IDS/IPS (`Suricata`)
+* **Tooling:** VirtualBox, `nmap`, `nc`/`ncat`, `tcpdump`, Wireshark, `curl`, PlantUML, Git
+
+---
+
+<sub>All lab tests run strictly inside isolated local environments. HTB Academy notes cover underlying protocols, architecture, and defensive takeaways only—no active assessment flags or live machine spoilers are published.</sub>
