@@ -1,6 +1,15 @@
-# sec-4life
+# 4Life
 
-Personal systems, networking, and cybersecurity lab notebook. Built as a lifelong field reference for OS internals, hands-on attack/defense simulations, architecture diagrams, and blue-team detection engineering.
+Personal systems, networking, and cybersecurity engineering notebook. Built as a lifelong field reference for OS internals, hands-on attack/defense simulations, architecture diagrams, and blue-team telemetry.
+
+## Repository Map
+* [`academy/`](academy/) — Structured technical notes & architecture diagrams from HTB Academy (CJCA Path)
+* [`labs/homelab/`](labs/homelab/) — Isolated VirtualBox attack/defense lab baseline & hands-on telemetry reports
+* [`cheatsheets/`](cheatsheets/) — Concise CLI references for Linux, Windows, and raw networking
+
+## Homelab Log
+* [x] [00 — Isolated VirtualBox Lab Baseline](labs/homelab/00-lab-baseline-setup.md) — Dual-adapter `vboxnet0` (`192.168.56.0/24`), Ubuntu `dmz-web-01` (Nginx/vsftpd/UFW/auditd), Win10 LTSC `win-client-01` (RDP/SMB/Sysmon)
+* [ ] 01 — Network Recon, Raw Protocol & Host Telemetry (`nmap`, `nc`, `tcpdump`, Sysmon ID 1/3)
 
 ## Background & Technical Baseline
 

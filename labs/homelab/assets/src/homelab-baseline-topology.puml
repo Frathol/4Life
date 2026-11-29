@@ -1,0 +1,74 @@
+@startuml Homelab_Baseline_Topology_v1
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam linetype polyline
+skinparam roundcorner 8
+skinparam nodesep 40
+skinparam ranksep 55
+skinparam defaultFontName "SansSerif"
+skinparam defaultFontSize 11
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #0F172A
+skinparam ArrowFontSize 10
+skinparam packageStyle rectangle
+
+<style>
+document {
+  BackgroundColor #FFFFFF
+}
+legend {
+  BackgroundColor #FFFFFF
+  LineColor #CBD5E1
+  FontColor #0F172A
+}
+</style>
+
+top to bottom direction
+
+rectangle "4Life — Isolated VirtualBox Cybersecurity Homelab (Baseline v1.0)" #FFFFFF {
+
+    package "1. Host Control Plane — Arch Linux Workstation" #EEF2FF {
+        node "Attacker & SOC Analyst Host\nInterface: vboxnet0 (192.168.56.1/24)\nTools: nmap, nc/ncat, curl, tcpdump,\nWireshark, SSH, xfreerdp3" as HOST #DBEAFE
+    }
+
+    package "2. Isolated Lab Segment — VirtualBox Host-Only (Adapter 1)" #F0FDF4 {
+        cloud "vboxnet0 Switch — 192.168.56.0/24\nStatic Addressing | Zero LAN/Wi-Fi Exposure" as VBOXNET #DCFCE7
+    }
+
+    package "3. VirtualBox Guest VMs (Baseline Snapshots Ready)" #F8FAFC {
+        node "Golden Image\n[template]\nUbuntu Server\n(Powered Off Base)" as TPL #F1F5F9
+
+        node "dmz-web-01\nIP: 192.168.56.10/24 (enp0s3)\nOS: Ubuntu Server (user: sysadmin)\n• Services: SSH(22), Nginx(80), vsftpd(21)\n• Defense: UFW, auditd, rsyslog, tcpdump\n• Snapshot: 01-baseline-clean" as DMZ #FEF3C7
+
+        node "win-client-01\nIP: 192.168.56.20/24 (Ethernet)\nOS: Win10 Ent LTSC (user: labuser)\n• Services: RDP(3389), SMB(445), RPC(135)\n• Defense: Sysmon (SwiftOnSecurity)\n• Snapshot: 01-win-baseline" as WIN #E0F2FE
+
+        node "soc-siem-01 [Planned]\nIP: 192.168.56.99/24\nRole: Wazuh / Elastic SIEM\nCentral Log & Alert Ingestion" as SIEM #F3E8FF
+
+        TPL .right.> DMZ : "Clone\n(New MAC)"
+    }
+
+    package "4. Toggleable Egress Plane — VirtualBox NAT (Adapter 2)" #FEF2F2 {
+        component "VirtualBox NAT Gateway (10.0.3.0/24)\nDHCP Enabled | Cable Toggleable for Air-Gap Mode" as NAT #FEE2E2
+        cloud "External Internet\n(apt / Sysinternals Updates Only)" as INET #FFFFFF
+    }
+
+    ' Host to Isolated Lab Bus
+    HOST <-[bold]down-> VBOXNET : "SSH / RDP / Recon / Attack Traffic"
+
+    ' Lab Bus to Guest VMs (Adapter 1)
+    VBOXNET <-[bold]down-> DMZ : "Adapter 1\n192.168.56.10"
+    VBOXNET <-[bold]down-> WIN : "Adapter 1\n192.168.56.20"
+    VBOXNET .down.> SIEM : "Reserved\n.99"
+
+    ' Guest VMs to Toggleable NAT (Adapter 2)
+    DMZ .down.> NAT : "Adapter 2 (enp0s8)\nDefault Route"
+    WIN .down.> NAT : "Adapter 2 (NAT)\nDefault Route"
+    NAT .down.> INET : "Updates Only\n(Unplugged in Sims)"
+}
+
+legend bottom
+  |<#DBEAFE>   |<#FFFFFF> Host (Attacker/Analyst) |<#DCFCE7>   |<#FFFFFF> Isolated Host-Only Bus |<#FEF3C7>   |<#FFFFFF> Linux DMZ Target |<#E0F2FE>   |<#FFFFFF> Windows Endpoint |<#F3E8FF>   |<#FFFFFF> Planned SIEM |
+  |<#F8FAFC> Bold Solid |<#FFFFFF> Active Isolated Lab Traffic (vboxnet0) |<#FEF2F2> Dotted |<#FFFFFF> Toggleable NAT Egress / Clone / Planned |
+endlegend
+@enduml
