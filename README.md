@@ -1,6 +1,6 @@
-# Security Operations & Systems Portfolio
+# sec-4life
 
-Personal technical repository for documenting hands-on labs, OS internals, network analysis, and detection notes. Maintained both as a fast reference for daily troubleshooting and as a public log of my preparation for Security Operations (SOC) roles.
+Personal systems, networking, and cybersecurity lab notebook. Built as a lifelong field reference for OS internals, hands-on attack/defense simulations, architecture diagrams, and blue-team detection engineering.
 
 ## Background & Technical Baseline
 
