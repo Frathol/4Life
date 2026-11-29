@@ -1,0 +1,5 @@
+
+# Lab captures & raw artifacts
+*.pcap
+*.pcapng
+loot_*.txt

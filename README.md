@@ -32,7 +32,7 @@ All simulations run on an isolated `192.168.56.0/24` Host-Only segment (`vboxnet
 | ID | Lab / Scenario | Focus & MITRE ATT&CK | Artifacts Analyzed | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `00` | [Isolated VirtualBox Lab Baseline](labs/homelab/00-lab-baseline-setup.md) | Dual-adapter isolation, Golden Image cloning, baseline hardening | Netplan, `ss`, `nmap -sV`, Sysmon service | Done |
-| `01` | Network Recon, Raw Protocols & Host Telemetry | `T1046` (Port Scan), `T1059.004` (Unix Shell), raw FTP/HTTP | `tcpdump` PCAP, `auth.log`, Sysmon ID `1` & `3` | Next |
+| `01` | [Netcat Internals, Raw Protocols & Telemetry](labs/homelab/01-netcat-internals-and-telemetry.md) | `T1046` (Port Scan), `T1048.003` (Cleartext Exfil), `T1059.004` (Unix Shell) | 3 PCAPs (`vsftpd`/`OpenSSH`/`exfil`/`shell`), `UFW BLOCK`, Sysmon ID `3` | Done |
 
 ---
 
