@@ -45,7 +45,7 @@ Structured technical references and PlantUML architecture diagrams mapped to the
 | [Linux Fundamentals](academy/01-cjca/linux-fundamentals.md) | Filesystem hierarchy, permissions, process/service management, CLI pipelines | Done |
 | [Windows Fundamentals](academy/01-cjca/windows-fundamentals.md) | Registry hives, UAC, SIDs, WMI/CIM, services, SMB shares | Done |
 | [Network Foundations](academy/01-cjca/network-foundations.md) | Encapsulation, BitTorrent P2P, 802.11 RF security, `pf`/DMZ/Suricata, NAT, raw FTP/HTTP *(4 PlantUML diagrams)* | Done |
-| Introduction to Networking | Subnetting/CIDR, IPv6, Forward/Reverse/SOCKS Proxies, routing internals | In Progress |
+| [Introduction to Networking](academy/01-cjca/intro-to-networking.md) | CIDR/IPv6, Packet/IP-ID forensics, Proxy dual-socket internals, 802.11, VLAN/VXLAN, IPsec/IKE, Auth & Crypto *(PlantUML diagram)* | Done |
 | Web Requests | HTTP/S mechanics, headers, methods, APIs, cURL & raw socket testing | Queued |
 | Network Enumeration with Nmap | Host discovery, SYN/UDP scanning, NSE scripting, firewall/IDS evasion | Queued |
 

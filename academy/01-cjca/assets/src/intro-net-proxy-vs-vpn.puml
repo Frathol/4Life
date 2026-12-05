@@ -1,0 +1,62 @@
+@startuml IntroNet_Proxy_vs_VPN_Mechanics
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam shadowing false
+skinparam linetype polyline
+skinparam roundcorner 8
+skinparam nodesep 35
+skinparam ranksep 50
+skinparam defaultFontName "SansSerif"
+skinparam defaultFontSize 11
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #0F172A
+skinparam ArrowFontSize 10
+skinparam packageStyle rectangle
+
+<style>
+document {
+  BackgroundColor #FFFFFF
+}
+legend {
+  BackgroundColor #FFFFFF
+  LineColor #CBD5E1
+  FontColor #0F172A
+}
+</style>
+
+top to bottom direction
+
+rectangle "Packet & Session Mechanics: Proxy (L4–L7) vs. IPsec VPN (L3)" #FFFFFF {
+
+    package "A. Forward / SOCKS5 Proxy — Dual-Socket Termination (User-Space)" #EEF2FF {
+        node "Client App\n(Browser / curl / proxychains)" as P_CLI #DBEAFE
+        component "Proxy Process (Squid / ssh -D)\nTerminates Leg #1 -> Opens Leg #2\n• HTTP: Absolute-Form / CONNECT\n• SOCKS5: ATYP 0x03 (Remote DNS)" as P_MID #FEF3C7
+        node "Target Server\nSees Proxy IP as Source\n(Unless XFF / Transparent)" as P_DST #DCFCE7
+
+        P_CLI <-[bold]right-> P_MID : "TCP Leg #1 (FD 4)\nHandshake #1"
+        P_MID <-[bold]right-> P_DST : "TCP Leg #2 (FD 5)\nHandshake #2"
+    }
+
+    package "B. Reverse Proxy — Server-Side Front Door (Nginx / HAProxy / WAF)" #F0FDF4 {
+        node "External Client\nTLS ClientHello (SNI)" as R_CLI #DBEAFE
+        component "Reverse Proxy\n• TLS Termination / Re-encryption\n• Load Balancing & Caching\n• Injects X-Forwarded-For / X-Real-IP" as R_MID #FEF3C7
+        node "Internal Backend\nProtected Private Subnet\n(Trusts Proxy Headers Carefully)" as R_DST #DCFCE7
+
+        R_CLI <-[bold]right-> R_MID : "HTTPS (443)\nPublic Facing"
+        R_MID <-[bold]right-> R_DST : "HTTP / Re-TLS\nPooled Keep-Alive"
+    }
+
+    package "C. IPsec VPN (Tunnel Mode) — Layer 3 Encapsulation Across Public Internet" #FEF2F2 {
+        node "Remote Host / Branch\nGets Internal Virtual IP\nControl: IKE (UDP/500)" as V_CLI #E0F2FE
+        cloud "Public Internet\nSees ONLY Outer IP Header +\nEncrypted ESP (IP Proto 50 / UDP 4500 NAT-T)" as V_NET #FEE2E2
+        node "VPN Gateway -> Internal LAN\nDecrypts ESP -> Unwraps Original IP\nRoutes Directly to Private Servers" as V_DST #F3E8FF
+
+        V_CLI <-[bold]right-> V_NET : "[New IP][ESP][ENC: Orig IP + Payload]"
+        V_NET <-[bold]right-> V_DST : "Decapsulate & Route"
+    }
+}
+
+legend bottom
+  |<#DBEAFE>   |<#FFFFFF> Client / Initiator |<#FEF3C7>   |<#FFFFFF> Proxy Daemon (Splits TCP) |<#DCFCE7>   |<#FFFFFF> Target / Backend |<#FEE2E2>   |<#FFFFFF> Encrypted L3 Tunnel Transit |
+endlegend
+@enduml

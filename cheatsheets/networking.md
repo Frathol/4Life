@@ -155,3 +155,20 @@ echo $((p1 * 256 + p2))
 # Send HTTP request with custom User-Agent header
 curl -s -A "Custom User-Agent" http://<target-ip>/
 ```
+
+## Proxies, VLAN Tagging & Route Forensics
+
+### SOCKS5 Pivoting & Proxy Testing
+ssh -D 1080 -N user@<pivot_ip>                                   # Open local SOCKS5 proxy
+curl -I --socks5-hostname 127.0.0.1:1080 http://127.0.0.1:80     # Remote DNS (no DNS leak)
+proxychains4 nmap -sT -Pn -p 80,445 <internal_target>            # LD_PRELOAD requires -sT -Pn
+
+### Linux 802.1Q VLAN Sub-Interface
+sudo modprobe 8021q && lsmod | grep 8021q                        # Load kernel VLAN module
+sudo ip link add link eth0 name eth0.20 type vlan id 20          # Create VLAN 20 interface
+sudo ip addr add 192.168.1.1/24 dev eth0.20 && sudo ip link set up eth0.20
+
+### Packet & Route Diagnostics
+ping -c 1 -R <target_ip>                                         # IP Record-Route (max 9 hops)
+traceroute -n <target_ip>                                        # UDP traceroute (Unix default)
+tshark -r capture.pcapng -T fields -e vlan.id | sort -n -u       # Enumerate all VLAN IDs in PCAP
