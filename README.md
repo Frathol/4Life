@@ -47,10 +47,9 @@ Structured technical references and PlantUML architecture diagrams mapped to the
 | [Network Foundations](academy/01-cjca/network-foundations.md) | Encapsulation, BitTorrent P2P, 802.11 RF security, `pf`/DMZ/Suricata, NAT, raw FTP/HTTP *(4 PlantUML diagrams)* | Done |
 | [Introduction to Networking](academy/01-cjca/intro-to-networking.md) | CIDR/IPv6, Packet/IP-ID forensics, Proxy dual-socket internals, 802.11, VLAN/VXLAN, IPsec/IKE, Auth & Crypto *(PlantUML diagram)* | Done |
 | [Introduction to Bash Scripting](academy/01-cjca/intro-to-bash-scripting.md) | Shebang/subshell, exit codes, quoting & IFS, comparison operators, loops, FD redirection (`2>&1`), `tee`, and debugging (`-x`, `-n`, `set -euo pipefail`) | Done |
-| Web Requests | HTTP/S mechanics, headers, methods, APIs, cURL & raw socket testing | Queued |
-| Network Enumeration with Nmap | Host discovery, SYN/UDP scanning, NSE scripting, firewall/IDS evasion | Queued |
-
----
+| [Web Requests](cheatsheets/curl-http.md) | HTTP/HTTPS & L7 separation, DNS hierarchy/records, TLS handshake & PKI trust chain, headers, Basic/Cookie/JWT auth, CRUD APIs (`curl`, `jq`, `dig`, `openssl`) | Done |
+| Introduction to Web Applications | Front-End vs. Back-End architecture, web servers, databases, APIs, common web flaws | In Progress |
+| Network Enumeration with Nmap | Host discovery, SYN/UDP scanning, NSE scripting, firewall/IDS evasion | Queued |---
 
 ## CLI Field Cheatsheets
 
