@@ -49,7 +49,8 @@ Structured technical references and PlantUML architecture diagrams mapped to the
 | [Introduction to Bash Scripting](academy/01-cjca/intro-to-bash-scripting.md) | Shebang/subshell, exit codes, quoting & IFS, comparison operators, loops, FD redirection (`2>&1`), `tee`, and debugging (`-x`, `-n`, `set -euo pipefail`) | Done |
 | [Web Requests](cheatsheets/curl-http.md) | HTTP/HTTPS & L7 separation, DNS hierarchy/records, TLS handshake & PKI trust chain, headers, Basic/Cookie/JWT auth, CRUD APIs (`curl`, `jq`, `dig`, `openssl`) | Done |
 | [Introduction to Web Applications](academy/01-cjca/intro-to-web-applications.md) | Three-Tier & microservices architecture, Front-End vs. Back-End, OWASP Top 10, HTMLi/XSS/CSRF, Web Servers & HTTP codes, SOAP/REST APIs, SQLi/CMDi/File Upload, CVE/Exploit/Payload lifecycle | Done |
-| Introduction to Penetration Testing | Pentest methodology, scoping, engagement phases, rules of engagement, reporting | In Progress |
+| [Introduction to Penetration Testing](academy/01-cjca/intro-to-penetration-testing.md) | Compliance/GRC, ethics, legal prerequisites (`MSA`/`SoW`/`RoE`/`NDA`), `PTES`/`NIST`/`OWASP`/`MITRE ATT&CK`, Cloud/Mobile/RE testing, remediation lifecycle | Done |
+| Pentest in a Nutshell | End-to-end practical pentest walkthrough, recon, enumeration, exploitation, post-exploitation, reporting | In Progress |
 | Network Enumeration with Nmap | Host discovery, SYN/UDP scanning, NSE scripting, firewall/IDS evasion | Queued |
 
 ## CLI Field Cheatsheets
