@@ -18,7 +18,7 @@ All simulations run on an isolated `192.168.56.0/24` Host-Only segment (`vboxnet
 
 | Node | Role | OS | Static IP | Exposed Services | Telemetry & Controls |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Arch Host** | Attacker / Analyst | Arch Linux | `192.168.56.1` | — | `nmap`, `ncat`, `tcpdump`, Wireshark, `xfreerdp3` |
+| **Arch Host** | Attacker / Analyst | Arch Linux | `192.168.56.1` | — | `nmap`, `nxc`, `ncat`, `tcpdump`, Wireshark, `msfconsole`, `hydra`, `xfreerdp3` |
 | **`dmz-web-01`** | Linux DMZ Target | Ubuntu Server | `192.168.56.10` | `21` (vsftpd), `22` (SSH), `80` (Nginx) | `ufw`, `auditd`, `rsyslog`, `tcpdump` |
 | **`win-client-01`** | Windows Endpoint | Win10 Ent LTSC | `192.168.56.20` | `135` (RPC), `445` (SMB), `3389` (RDP) | **Sysmon** (`SwiftOnSecurity`), Event Logs |
 | **`soc-siem-01`** | Central SIEM *(Next)* | Ubuntu Server | `192.168.56.99` | Reserved | Wazuh / Elastic log ingestion & correlation |
@@ -33,6 +33,7 @@ All simulations run on an isolated `192.168.56.0/24` Host-Only segment (`vboxnet
 | :--- | :--- | :--- | :--- | :--- |
 | `00` | [Isolated VirtualBox Lab Baseline](labs/homelab/00-lab-baseline-setup.md) | Dual-adapter isolation, Golden Image cloning, baseline hardening | Netplan, `ss`, `nmap -sV`, Sysmon service | Done |
 | `01` | [Netcat Internals, Raw Protocols & Telemetry](labs/homelab/01-netcat-internals-and-telemetry.md) | `T1046` (Port Scan), `T1048.003` (Cleartext Exfil), `T1059.004` (Unix Shell) | 3 PCAPs (`vsftpd`/`OpenSSH`/`exfil`/`shell`), `UFW BLOCK`, Sysmon ID `3` | Done |
+| `02` | Nmap Scan Internals, Firewall States & Wire Telemetry | `T1046` (Network Service Discovery), ARP vs. ICMP, `-sS` vs. `-sT`, Open/Closed/Filtered states | `vboxnet0` PCAPs, `ufw`/WinFW state diffs, SSH auth logs | In Progress |
 
 ---
 
@@ -50,17 +51,18 @@ Structured technical references and PlantUML architecture diagrams mapped to the
 | [Web Requests](cheatsheets/curl-http.md) | HTTP/HTTPS & L7 separation, DNS hierarchy/records, TLS handshake & PKI trust chain, headers, Basic/Cookie/JWT auth, CRUD APIs (`curl`, `jq`, `dig`, `openssl`) | Done |
 | [Introduction to Web Applications](academy/01-cjca/intro-to-web-applications.md) | Three-Tier & microservices architecture, Front-End vs. Back-End, OWASP Top 10, HTMLi/XSS/CSRF, Web Servers & HTTP codes, SOAP/REST APIs, SQLi/CMDi/File Upload, CVE/Exploit/Payload lifecycle | Done |
 | [Introduction to Penetration Testing](academy/01-cjca/intro-to-penetration-testing.md) | Compliance/GRC, ethics, legal prerequisites (`MSA`/`SoW`/`RoE`/`NDA`), `PTES`/`NIST`/`OWASP`/`MITRE ATT&CK`, Cloud/Mobile/RE testing, remediation lifecycle | Done |
-| Pentest in a Nutshell | End-to-end practical pentest walkthrough, recon, enumeration, exploitation, post-exploitation, reporting | In Progress |
-| Network Enumeration with Nmap | Host discovery, SYN/UDP scanning, NSE scripting, firewall/IDS evasion | Queued |
+| [Pentest in a Nutshell](academy/01-cjca/pentest-in-a-nutshell.md) | End-to-end engagement workflow, multi-protocol enumeration (`nxc`, `hydra`, `msfconsole`), Linux/Windows PrivEsc mechanics (NTFS DACL inheritance, Scheduled Tasks, token refresh), PoC vs. executive reporting, defensive telemetry *(PlantUML diagram)* | Done |
+| Network Enumeration with Nmap | Host discovery, SYN/UDP scanning, NSE scripting, firewall/IDS evasion | In Progress |
 
 ## CLI Field Cheatsheets
 
 | Reference | Scope |
 | :--- | :--- |
 | [`cheatsheets/linux.md`](cheatsheets/linux.md) | Systemd, permissions, process/socket triage, log grep pipelines |
-| [`cheatsheets/windows.md`](cheatsheets/windows.md) | PowerShell, CMD, Registry queries, Event Log & Sysmon inspection |
-| [`cheatsheets/networking.md`](cheatsheets/networking.md) | `ip`, `ss`, `nmap`, `tcpdump`, `nc` raw protocol interaction, `curl` |
-| [Bash Scripting](cheatsheets/bash.md) | Safe quoting, `${#var}` & slicing, `while IFS= read -r`, FD redirection, `sudo tee`, and tracing flags | Active |
+| [`cheatsheets/windows.md`](cheatsheets/windows.md) | PowerShell, CMD, Registry queries, `icacls`/ACL auditing, Scheduled Tasks, Event Log & Sysmon inspection |
+| [`cheatsheets/networking.md`](cheatsheets/networking.md) | `ip`, `ss`, `nmap`, `nxc`, `hydra`, `msfconsole`, `tcpdump`, `nc` raw protocol interaction, `xfreerdp3` |
+| [`cheatsheets/curl-http.md`](cheatsheets/curl-http.md) | `curl`, `jq`, `dig`, `openssl`, HTTP headers, auth flows, TLS/PKI inspection |
+| [`cheatsheets/bash.md`](cheatsheets/bash.md) | Safe quoting, `${#var}` & slicing, `while IFS= read -r`, FD redirection, `sudo tee`, tracing flags |
 
 ---
 
@@ -68,17 +70,14 @@ Structured technical references and PlantUML architecture diagrams mapped to the
 
 ```text
 4Life/
-├── academy/01-cjca/        # Technical notes & PlantUML architecture diagrams
-├── cheatsheets/            # Concise OS & networking CLI references
-└── labs/homelab/           # Baseline configs, topology diagrams & attack/defense write-ups
-```
+├── academy/
+│   ├── 01-cjca/            # CJCA technical notes & PlantUML architecture diagrams
+│   └── 02-cdsa/            # Upcoming SOC/CDSA detection & investigation notes
+├── cheatsheets/            # Concise OS, Bash, HTTP & networking CLI references
+├── labs/
+│   ├── homelab/            # Baseline configs, topology diagrams & attack/defense write-ups
+│   ├── sherlocks/          # DFIR / Blue Team investigation exercises
+│   └── starting-point/     # Standalone hands-on box notes
+└── projects/
+    └── siem-homelab/       # Central SIEM deployment & detection engineering rules
 
-## Technical Stack
-
-* **OS & Systems:** Arch Linux, Ubuntu Server (Netplan, `systemd`, `auditd`, `ufw`), Windows 10 LTSC (PowerShell, Registry, Sysmon)
-* **Networking:** TCP/IP, VLANs, DHCP/DNS/NAT troubleshooting, stateful firewalls (`pf`/`ufw`), IDS/IPS (`Suricata`)
-* **Tooling:** VirtualBox, `nmap`, `nc`/`ncat`, `tcpdump`, Wireshark, `curl`, PlantUML, Git
-
----
-
-<sub>All lab tests run strictly inside isolated local environments. HTB Academy notes cover underlying protocols, architecture, and defensive takeaways only—no active assessment flags or live machine spoilers are published.</sub>

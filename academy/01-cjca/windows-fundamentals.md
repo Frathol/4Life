@@ -44,3 +44,24 @@ Get-ExecutionPolicy -List
 * **Registry Persistence & Defense Evasion:** Watch `HKCU/HKLM\...\Run` and `StartupApproved` for disabled security tools (`T1562.001`), and `EnableLUA` tampering (`T1548.002`).
 * **Forensic Artifacts:** `.lnk` files in `AppData\Roaming\Microsoft\Windows\Recent\` prove historical access to local folders or SMB shares even after a share is removed.
 * **Account Auditing:** Track Security Event ID `4720` (user created) and `4731` (local security group created) when monitoring unauthorized privilege changes.
+
+## Local Enumeration, ACL Auditing & Firewall Triage
+
+```powershell
+# Identity, group memberships, & token privileges
+whoami /all
+net user <USERNAME>
+
+# Scheduled tasks (verbose list) & NTFS DACL inspection
+schtasks /query /fo LIST /v
+icacls "C:\Path\To\Target"
+
+# Lock inherited ACLs & remove overly permissive group (Hardening)
+icacls "C:\Path\To\Folder" /inheritance:r
+icacls "C:\Path\To\Folder" /remove:g Everyone
+
+# Quick host inventory (PowerShell alternatives when systeminfo/wmic are restricted)
+Get-ComputerInfo
+net share
+(Get-NetFirewallRule -Enabled True).Count
+Get-Content -Path "C:\Path\To\file.log" -TotalCount 1
